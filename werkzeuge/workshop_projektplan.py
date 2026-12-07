@@ -30,7 +30,7 @@ LOGO = (HIER / "sv-logo.svg").read_text()
 ROT, SCHWARZ, TEXT, GRAU, LINIE, RASTER = "#EE0000", "#000000", "#444444", "#666666", "#E3E3E3", "#E9E9E9"
 FARBEN = ["#9B348E", "#2C57D2", "#00ACD3"]   # wie Abteilungsbesprechung: Digitalisierung, USP Mensch, Sichtbarkeit & Außenwirkung
 BEGLEITEND = GRAU                             # Steuerung & Strategie
-ORDNER = Path(sys.argv[1]) if len(sys.argv) > 1 else Path.home() / (
+ORDNER = Path(sys.argv[1]) if len(sys.argv) > 1 and not sys.argv[1].startswith("--") else Path.home() / (
     "nextcloud_EMP/empiria GmbH - Intern/claude/Ausarbeitungen/01 Projekte/empiria – SV Akademie/Strategieklausur 12-2026")
 HEUTE = dt.date.today()
 MONATE = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"]
@@ -107,31 +107,45 @@ def absaetze(t):
     return h
 
 
-# ---------- Arbeitsblatt A3 quer ----------
-def arbeitsblatt():
-    W, H = 376, 222                    # Fläche in mm
-    LINKS, ERST = 74, 26               # Spalte der Stoßrichtungen, Spalte „bis Dezember 2026“
+# ---------- Arbeitsblatt A3 quer im empiria-Look (Daniel, 07.12.2026: SV-Rot nur für SV-interne Kommunikation) ----------
+# Vorbild: ALH-Fahrplan bis Ende 2027 (Repo alh, werkzeuge/onepager_fahrplan.py). Schriftsystem:
+#   Lora 600 – Hauptüberschrift (eine Größe, gelber Marker auf dem Jahr)
+#   Poppins – Text 10 pt Light (Lead); Kicker Medium, normal geschrieben, Grau; im Raster Stoßrichtung SemiBold,
+#             Stränge, Monate und Verantwortung Regular in Grau; Fuß 7 pt Regular Grau
+#   Farben: Tinte #1a1817, Grau #6b6762, Gelb #fff400 nur als Marker; Stoßrichtungen in den Farben des Dashboard-Fahrplans
+E_TINTE, E_GRAU, E_GELB, E_LINIE, E_RASTER = "#1a1817", "#6b6762", "#fff400", "#e8e5e0", "#ece9e4"
+E_FARBEN = ["#C51F5D", "#8613A1", "#0B9FBD", "#B08D57"]   # wie UB_FARBEN im Dashboard (projekte-crm.js)
+E_FONTS = HIER.parent / "entwicklung-empiria/assets/fonts"
+
+
+def e_farbe(s):
+    return E_FARBEN[oben.index(s) % len(E_FARBEN)]
+
+
+def raster(jahr, vorspalte):
+    W, H = 376, 214                    # Fläche in mm
+    LINKS = 74                         # Spalte der Stoßrichtungen und Stränge
+    ERST = 26 if vorspalte else 0      # Spalte „bis Dez. 2026“
     MW = (W - LINKS - ERST) / 12
     KOPF = 12
     KS = 13                            # Kopfzeile je Stoßrichtung (Kennung, Name, Verantwortung)
     zeilen = sum(len(s["_linien"]) for s in oben)
     ZH = (H - KOPF - sum(KS for s_ in oben if s_["_linien"] != [s_]) - 4) / zeilen
     o = []
-    # Spalten: „bis Dezember 2026“ und die zwölf Monate 2027, Namen oben, feine senkrechte Linien
-    xs = [LINKS] + [LINKS + ERST + i * MW for i in range(13)]
+    xs = ([LINKS] if vorspalte else []) + [LINKS + ERST + i * MW for i in range(13)]
+    namen = ([vorspalte] if vorspalte else []) + MONATE
     for i, x in enumerate(xs):
-        o.append(f'<line x1="{x:.2f}" y1="{KOPF - 2:.2f}" x2="{x:.2f}" y2="{H:.2f}" stroke="{RASTER}" stroke-width="0.35"/>')
-        if i < 13:
-            t = "bis Dez. 2026" if i == 0 else MONATE[i - 1]
-            o.append(f'<text x="{x + 2:.2f}" y="{KOPF - 5:.2f}" class="monat">{e(t)}</text>')
-    o.append(f'<text x="{xs[1] + 2:.2f}" y="{KOPF - 9.6:.2f}" class="jahr">2027</text>')
+        o.append(f'<line x1="{x:.2f}" y1="{KOPF - 2:.2f}" x2="{x:.2f}" y2="{H:.2f}" stroke="{E_RASTER}" stroke-width="0.35"/>')
+        if i < len(namen):
+            o.append(f'<text x="{x + 2:.2f}" y="{KOPF - 5:.2f}" class="monat">{e(namen[i])}</text>')
+    o.append(f'<text x="{LINKS + ERST + 2:.2f}" y="{KOPF - 9.6:.2f}" class="jahr">{jahr}</text>')
     y = KOPF + 2
     for s in oben:
         wer = " & ".join(s["verantwortlich"] or [])
         allein = s["_linien"] == [s]       # ohne eigene Stränge: Name auf Höhe der Linie
         if allein:
             y += ZH / 2 - KS / 2 + 0.9
-        o.append(f'<rect x="0" y="{y + 3.2:.2f}" width="5.8" height="4.8" rx="1.1" fill="{s["_farbe"]}"/>'
+        o.append(f'<rect x="0" y="{y + 3.2:.2f}" width="5.8" height="4.8" rx="1.1" fill="{e_farbe(s)}"/>'
                  f'<text x="2.9" y="{y + 6.6:.2f}" class="badge" text-anchor="middle">{kurz(s)}</text>'
                  f'<text x="8" y="{y + 6.7:.2f}" class="sname">{e(name(s))}</text>'
                  + (f'<text x="8" y="{y + 10.9:.2f}" class="wer">{e(wer)}</text>' if wer else ""))
@@ -140,12 +154,58 @@ def arbeitsblatt():
             ly = y + ZH / 2
             if k is not s:
                 o.append(f'<text x="{LINKS - 4:.2f}" y="{ly + 1:.2f}" class="lname" text-anchor="end">{e(name(k))}</text>')
-            o.append(f'<line x1="{LINKS:.2f}" y1="{ly:.2f}" x2="{W:.2f}" y2="{ly:.2f}" stroke="{LINIE}" stroke-width="1.3" stroke-linecap="round"/>')
+            o.append(f'<line x1="{LINKS:.2f}" y1="{ly:.2f}" x2="{W:.2f}" y2="{ly:.2f}" stroke="{E_LINIE}" stroke-width="1.3" stroke-linecap="round"/>')
             y += ZH
-    return seite_a3("Projektplan SV Akademie",
-                    "Arbeitsblatt für den Strategieworkshop: Je Strang eine Linie, je Monat eine Spalte – Platz für die Arbeitspakete "
-                    "mit Beginn und Ende.",
-                    f'<svg class="flaeche" viewBox="0 0 {W} {H}" xmlns="http://www.w3.org/2000/svg">{"".join(o)}</svg>')
+    return f'<svg class="flaeche" viewBox="0 0 {W} {H}" xmlns="http://www.w3.org/2000/svg">{"".join(o)}</svg>'
+
+
+def logo_empiria():
+    return "data:image/svg+xml;base64," + base64.b64encode((HIER.parent / "entwicklung-empiria/assets/empiria-logo.svg").read_bytes()).decode()
+
+
+def seite_empiria(kicker, h1, lead, inhalt):
+    return (f'<section class="eblatt"><header class="ekopf"><img class="elogo" src="{logo_empiria()}" alt="empiria">'
+            f'<p class="ek">{e(kicker)}</p><h1 class="eh1">{h1}</h1><p class="elead">{e(lead)}</p></header>{inhalt}'
+            f'<footer class="efuss"><span>SV Akademie &middot; Strategieklausur 12/2026 &middot; Stand {HEUTE:%d.%m.%Y}</span>'
+            f'<span>www.empiria.de</span></footer></section>')
+
+
+def arbeitsblatt():
+    return (seite_empiria("SV Akademie · Projektplan · Arbeitsblatt", 'Projektplan <span class="hl">2027</span>',
+                          "2027 planen wir konkret: Je Strang eine Linie, je Monat eine Spalte – Platz für die Arbeitspakete mit Beginn und Ende.",
+                          raster(2027, "bis Dez. 2026"))
+            + seite_empiria("SV Akademie · Projektplan · Arbeitsblatt", 'Ausblick bis Ende <span class="hl">2028</span>',
+                            "Dieselben Linien für 2028: Was nach 2027 folgt, bis die SV Akademie Ende 2028 ihr Zielbild auf das nächste Level hebt.",
+                            raster(2028, None)))
+
+
+def e_schrift(datei):
+    return "data:font/woff2;base64," + base64.b64encode((E_FONTS / datei).read_bytes()).decode()
+
+
+def css_empiria():
+    ff = ""
+    for fam, w in [("Lora", 600), ("Poppins", 300), ("Poppins", 400), ("Poppins", 500), ("Poppins", 600)]:
+        for teil, bereich in [("latin", "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212"),
+                              ("latin-ext", "U+0100-02BA, U+1E00-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113")]:
+            ff += (f"@font-face{{font-family:'{fam}';font-weight:{w};font-style:normal;"
+                   f"src:url({e_schrift(f'{fam.lower()}-{w}-normal-{teil}.woff2')}) format('woff2');unicode-range:{bereich}}}\n")
+    return ff + f"""
+.eblatt {{ page: a3; width: 420mm; height: 297mm; position: relative; display: flex; flex-direction: column;
+  padding: 15mm 22mm 10mm; break-after: page; overflow: hidden; font-family: 'Poppins', sans-serif; color: {E_TINTE}; }}
+.elogo {{ position: absolute; right: 22mm; top: 15mm; height: 6.5mm; }}
+.ek {{ margin: 0 0 3.5mm; font: 500 9pt/1.3 'Poppins', sans-serif; color: {E_GRAU}; }}
+.eh1 {{ margin: 0; font: 600 28pt/1.25 'Lora', Georgia, serif; letter-spacing: -.02em; }}
+.hl {{ background: {E_GELB}; padding: 0 .12em .07em; border-radius: .14em; white-space: nowrap; }}
+.elead {{ margin: 3mm 0 0; max-width: 250mm; font: 300 10pt/1.5 'Poppins', sans-serif; color: #3d3a37; }}
+.eblatt .flaeche {{ display: block; width: 376mm; height: 214mm; margin-top: 8mm; overflow: visible; }}
+.eblatt .flaeche text {{ font-family: 'Poppins', sans-serif; fill: {E_TINTE}; }}
+.eblatt .flaeche .badge {{ font-size: 2.5px; font-weight: 600; fill: #fff; }}
+.eblatt .flaeche .sname {{ font-size: 3.4px; font-weight: 600; }}
+.eblatt .flaeche .wer, .eblatt .flaeche .lname, .eblatt .flaeche .monat {{ font-size: 2.9px; font-weight: 400; fill: {E_GRAU}; }}
+.eblatt .flaeche .jahr {{ font-size: 2.9px; font-weight: 600; fill: {E_TINTE}; }}
+.efuss {{ display: flex; justify-content: space-between; margin-top: auto; font: 400 7pt/1 'Poppins', sans-serif; color: {E_GRAU}; }}
+"""
 
 
 def schrift(datei):
@@ -279,7 +339,7 @@ body {{ font-family: 'SV Text', Arial, sans-serif; color: {SCHWARZ}; -webkit-pri
 
 def drucken(teile, titel, ziel):
     html_ = (f'<!doctype html><html lang="de"><head><meta charset="utf-8"><title>{e(titel)}</title>'
-             f'<style>{css()}</style></head><body>' + "".join(teile) + "</body></html>")
+             f'<style>{css()}{css_empiria()}</style></head><body>' + "".join(teile) + "</body></html>")
     tmp = Path(tempfile.mkdtemp())
     (tmp / "seite.html").write_text(html_, encoding="utf-8")
     pdf = tmp / "roh.pdf"
@@ -292,5 +352,6 @@ def drucken(teile, titel, ziel):
 
 if __name__ == "__main__":
     tag = f"{HEUTE:%Y-%m-%d}"
-    drucken([arbeitsblatt()], "SV Akademie – Arbeitsblatt Projektplan", ORDNER / f"{tag} SV Akademie Strategieworkshop – Arbeitsblatt Projektplan (A3 quer) – SV.pdf")
-    drucken(kartenbogen(), "SV Akademie – Karten Projektplan", ORDNER / f"{tag} SV Akademie Strategieworkshop – Karten zum Anpinnen (A4 hoch) – SV.pdf")
+    drucken([arbeitsblatt()], "SV Akademie – Arbeitsblatt Projektplan", ORDNER / f"{tag} SV Akademie Strategieklausur – Arbeitsblatt Projektplan 2027 und 2028 (A3 quer, 2 Seiten).pdf")
+    if "--karten" in sys.argv:
+        drucken(kartenbogen(), "SV Akademie – Karten Projektplan", ORDNER / f"{tag} SV Akademie Strategieworkshop – Karten zum Anpinnen (A4 hoch) – SV.pdf")
