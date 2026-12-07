@@ -31,7 +31,7 @@ ROT, SCHWARZ, TEXT, GRAU, LINIE, RASTER = "#EE0000", "#000000", "#444444", "#666
 FARBEN = ["#9B348E", "#2C57D2", "#00ACD3"]   # wie Abteilungsbesprechung: Digitalisierung, USP Mensch, Sichtbarkeit & Außenwirkung
 BEGLEITEND = GRAU                             # Steuerung & Strategie
 ORDNER = Path(sys.argv[1]) if len(sys.argv) > 1 else Path.home() / (
-    "nextcloud_EMP/empiria GmbH - Intern/claude/Ausarbeitungen/01 Projekte/empiria – SV Akademie")
+    "nextcloud_EMP/empiria GmbH - Intern/claude/Ausarbeitungen/01 Projekte/empiria – SV Akademie/Strategieklausur 12-2026")
 HEUTE = dt.date.today()
 MONATE = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"]
 
