@@ -123,14 +123,14 @@ def e_farbe(s):
 
 
 def raster(jahr, vorspalte):
+    """Raster ohne Stränge (Daniel, 07.12.2026): je Stoßrichtung eine Linie, alle mit gleichem Abstand –
+    Digitalisierung oben, Steuerung unten, dazwischen gleich viel Platz zum Eintragen und Zeichnen."""
     W, H = 376, 214                    # Fläche in mm
-    LINKS = 74                         # Spalte der Stoßrichtungen und Stränge
+    LINKS = 46                         # schmale Spalte der Stoßrichtungen (Namen umbrochen) – rechts mehr Platz
     ERST = 26 if vorspalte else 0      # Spalte „bis Dez. 2026“
     MW = (W - LINKS - ERST) / 12
     KOPF = 12
-    KS = 13                            # Kopfzeile je Stoßrichtung (Kennung, Name, Verantwortung)
-    zeilen = sum(len(s["_linien"]) for s in oben)
-    ZH = (H - KOPF - sum(KS for s_ in oben if s_["_linien"] != [s_]) - 4) / zeilen
+    Y0, Y1 = 20.7, 199                 # erste und letzte Linie wie bisher (Digitalisierung oben, Steuerung unten)
     o = []
     xs = ([LINKS] if vorspalte else []) + [LINKS + ERST + i * MW for i in range(13)]
     namen = ([vorspalte] if vorspalte else []) + MONATE
@@ -139,23 +139,20 @@ def raster(jahr, vorspalte):
         if i < len(namen):
             o.append(f'<text x="{x + 2:.2f}" y="{KOPF - 5:.2f}" class="monat">{e(namen[i])}</text>')
     o.append(f'<text x="{LINKS + ERST + 2:.2f}" y="{KOPF - 9.6:.2f}" class="jahr">{jahr}</text>')
-    y = KOPF + 2
-    for s in oben:
-        wer = " & ".join(s["verantwortlich"] or [])
-        allein = s["_linien"] == [s]       # ohne eigene Stränge: Name auf Höhe der Linie
-        if allein:
-            y += ZH / 2 - KS / 2 + 0.9
-        o.append(f'<rect x="0" y="{y + 3.2:.2f}" width="5.8" height="4.8" rx="1.1" fill="{e_farbe(s)}"/>'
-                 f'<text x="2.9" y="{y + 6.6:.2f}" class="badge" text-anchor="middle">{kurz(s)}</text>'
-                 f'<text x="8" y="{y + 6.7:.2f}" class="sname">{e(name(s))}</text>'
-                 + (f'<text x="8" y="{y + 10.9:.2f}" class="wer">{e(wer)}</text>' if wer else ""))
-        y += KS if not allein else KS / 2 - 0.9 - ZH / 2
-        for k in s["_linien"]:
-            ly = y + ZH / 2
-            if k is not s:
-                o.append(f'<text x="{LINKS - 4:.2f}" y="{ly + 1:.2f}" class="lname" text-anchor="end">{e(name(k))}</text>')
-            o.append(f'<line x1="{LINKS:.2f}" y1="{ly:.2f}" x2="{W:.2f}" y2="{ly:.2f}" stroke="{E_LINIE}" stroke-width="1.3" stroke-linecap="round"/>')
-            y += ZH
+    schritt = (Y1 - Y0) / (len(oben) - 1)
+    for i, s in enumerate(oben):
+        ly = Y0 + i * schritt
+        n = name(s).split(" & ")
+        zeilen = [n[0] + " &", n[1]] if len(n) > 1 else n            # „Außenwirkung &“ / „Sichtbarkeit“
+        wer = s["verantwortlich"] or []
+        wz = [wer[0] + " &", wer[1]] if len(wer) == 2 else wer          # „Philip Dreyer &“ / „Stefanie Frank“
+        o.append(f'<rect x="0" y="{ly - 2.4:.2f}" width="5.8" height="4.8" rx="1.1" fill="{e_farbe(s)}"/>'
+                 f'<text x="2.9" y="{ly + 1:.2f}" class="badge" text-anchor="middle">{kurz(s)}</text>')
+        for j, z in enumerate(zeilen):
+            o.append(f'<text x="8" y="{ly + 1.1 + j * 4.2:.2f}" class="sname">{e(z)}</text>')
+        for j, z in enumerate(wz):
+            o.append(f'<text x="8" y="{ly + 1.1 + len(zeilen) * 4.2 + j * 3.6:.2f}" class="wer">{e(z)}</text>')
+        o.append(f'<line x1="{LINKS:.2f}" y1="{ly:.2f}" x2="{W:.2f}" y2="{ly:.2f}" stroke="{E_LINIE}" stroke-width="1.3" stroke-linecap="round"/>')
     return f'<svg class="flaeche" viewBox="0 0 {W} {H}" xmlns="http://www.w3.org/2000/svg">{"".join(o)}</svg>'
 
 
@@ -172,7 +169,7 @@ def seite_empiria(kicker, h1, lead, inhalt):
 
 def arbeitsblatt():
     return (seite_empiria("SV Akademie · Projektplan · Arbeitsblatt", 'Projektplan <span class="hl">2027</span>',
-                          "2027 planen wir konkret: Je Strang eine Linie, je Monat eine Spalte – Platz für die Arbeitspakete mit Beginn und Ende.",
+                          "2027 planen wir konkret: Je Stoßrichtung eine Linie, je Monat eine Spalte – Platz für die Arbeitspakete mit Beginn und Ende.",
                           raster(2027, "bis Dez. 2026"))
             + seite_empiria("SV Akademie · Projektplan · Arbeitsblatt", 'Ausblick bis Ende <span class="hl">2028</span>',
                             "Dieselben Linien für 2028: Was nach 2027 folgt, bis die SV Akademie Ende 2028 ihr Zielbild auf das nächste Level hebt.",
