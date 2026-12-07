@@ -8,7 +8,7 @@ Zwei PDFs im Corporate Design der SV (Muster: werkzeuge/onepager_plan.py, Abteil
      Ergebnisstufen (Level) – das Grundraster für die Pinnwände, im empiria-Look wie das Arbeitsblatt.
 
 Schriftsystem (wie Abteilungsbesprechung, 1:1):
-  SV Head (Sparkasse Head)  – Überschrift im roten Balken; auf den Karten eine Größe für den Kartentitel (34 pt, Kreise 20 pt)
+  SV Head (Sparkasse Head)  – Überschrift im roten Balken; auf den Karten 32 pt für Titel von Stoßrichtungen, Strängen und Leveln; Monatskarten 64 pt (Jahr 26 pt)
   SV Text Lt / Rg           – Text 11 pt (Lt), Zeile über dem Titel und Zeitraum 12 pt (Rg, Grau)
   Farben: Schwarz, ein Grau (#666666), SV-Rot nur im Kopfbalken; Stoßrichtungen in den SV-Akzentfarben
   (Steuerung & Strategie als begleitende Linie in Grau).
@@ -308,6 +308,9 @@ body {{ font-family: 'SV Text', Arial, sans-serif; color: {SCHWARZ}; -webkit-pri
 .text li::before {{ content: "•"; position: absolute; left: 0; color: {E_TINTE}; }}
 .monat .inhalt, .kopf .inhalt {{ justify-content: center; }}
 .monat {{ padding-left: 16mm; }}
+/* Monatskarten aus Abstand lesbar (Daniel, 07.12.2026): Monat und Jahr groß, übrige Karten unverändert */
+.monat .kicker {{ margin: 0 0 1mm; font-size: 26pt; line-height: 1.1; }}
+.monat .titel {{ font-size: 64pt; line-height: 1.05; }}
 .leer .feld {{ margin: 0 0 7mm; height: 9mm; border-bottom: 0.3mm solid #cfcfcf; }}
 .leer .zw {{ margin-top: 2mm; }}
 .kreise {{ display: grid; grid-template-columns: repeat(3, 60mm); grid-auto-rows: 60mm; gap: 8mm 9mm;
