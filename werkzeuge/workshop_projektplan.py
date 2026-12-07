@@ -4,8 +4,8 @@
 Zwei PDFs im Corporate Design der SV (Muster: werkzeuge/onepager_plan.py, Abteilungsbesprechung 11/2026):
   1  Arbeitsblatt A3 quer: das Raster des Fahrplans ohne Inhalt – links Stoßrichtungen und Stränge,
      nach rechts „bis Dezember 2026“ und die Monate Januar bis Dezember 2027, oben die Monatsnamen.
-  2  Karten zum Anpinnen, A4 hoch zum Ausschneiden: Monate, Stoßrichtungen und Stränge (drei je Blatt),
-     Meilensteine und Arbeitspakete (zwei je Blatt, A5), Statustermine als Kreise, leere Karten.
+  2  Karten zum Anpinnen, A4 hoch zum Ausschneiden, drei je Blatt: Monate bis Dezember 2028, Stoßrichtungen und Stränge,
+     Ergebnisstufen (Level) – das Grundraster für die Pinnwände, im empiria-Look wie das Arbeitsblatt.
 
 Schriftsystem (wie Abteilungsbesprechung, 1:1):
   SV Head (Sparkasse Head)  – Überschrift im roten Balken; auf den Karten eine Größe für den Kartentitel (34 pt, Kreise 20 pt)
@@ -240,44 +240,25 @@ def blaetter(karten, je):
 
 
 def kartenbogen():
+    """Grundraster für die Pinnwände (Daniel, 07.12.2026): Monate bis Dezember 2028, Stoßrichtungen und Stränge,
+    Ergebnisstufen (Level) – drei Karten je A4-Blatt. Arbeitspakete und Statustermine kommen in der Klausur dazu."""
     seiten = []
-    # 1 Kopfzeile: „bis Dezember 2026“ und die Monate 2027
-    monate = [karte(None, "", "bis Dezember 2026", art="monat")] + [karte(None, "2027", m, art="monat") for m in MONATE]
+    # 1 Kopfzeile: „bis Dezember 2026“ und die Monate 2027 und 2028
+    monate = [karte(None, "", "bis Dezember 2026", art="monat")] + [karte(None, str(j), m, art="monat") for j in (2027, 2028) for m in MONATE]
     seiten += blaetter(monate, 3)
     # 2 Stoßrichtungen und Stränge, in der Reihenfolge des Plans
     links = []
     for s in oben:
         wer = " & ".join(s["verantwortlich"] or [])
-        links.append(karte(s["_farbe"], "Stoßrichtung" + (f" · {wer}" if wer else ""), name(s), art="kopf"))
+        links.append(karte(e_farbe(s), "Stoßrichtung" + (f" · {wer}" if wer else ""), name(s), art="kopf"))
         for k in s["_linien"]:
             if k is not s:
-                links.append(karte(s["_farbe"], f"Strang in {name(s)}", name(k), art="kopf"))
+                links.append(karte(e_farbe(s), f"Strang in {name(s)}", name(k), art="kopf"))
     seiten += blaetter(links, 3)
-    # 3 Meilensteine (Ergebnisstufen)
+    # 3 Ergebnisstufen (Level), drei je Blatt
     ms = [karte(None, f"Level {i + 1} · {datum(g['faellig_am'])}", g["titel"], text_=absaetze(g["beschreibung"]), art="ms")
           for i, g in enumerate(gates)]
-    seiten += blaetter(ms, 2)
-    # 4 Arbeitspakete, je Stoßrichtung und Strang in zeitlicher Folge
-    pk = []
-    for s in oben:
-        for k in s["_linien"]:
-            for p in sorted([p for p in pakete if p["strang_id"] == k["id"] and not p["ohne_name"]],
-                            key=lambda p: (p["beginnt_am"] or p["faellig_am"] or "9999", p["reihenfolge"] or 0)):
-                pk.append(karte(s["_farbe"], kicker_paket(p), p["titel"], zeitraum(p), absaetze(p["ziel"])))
-    seiten += blaetter(pk, 2)
-    # 5 Statustermine als Kreise (Steuerung & Strategie)
-    kreise = []
-    for p in sorted([p for p in pakete if p["ohne_name"]], key=lambda p: p["faellig_am"]):
-        s, _ = STRANG[p["strang_id"]]
-        kreise.append(f'<div class="kreis" style="border-color:{s["_farbe"]}"><p class="k-t">{e(p["titel"])}</p>'
-                      f'<p class="k-d">{datum(p["faellig_am"])}</p></div>')
-    for i in range(0, len(kreise), 12):
-        seiten.append('<section class="a4 kreise">' + "".join(kreise[i:i + 12]) + "</section>")
-    # 6 leere Karten für neue Arbeitspakete
-    leer = ('<div class="karte paket leer"><span class="leiste" style="background:' + RASTER + '"></span><div class="inhalt">'
-            '<p class="kicker">Stoßrichtung · Strang</p><p class="feld"></p><p class="kicker zw">Arbeitspaket</p><p class="feld"></p>'
-            '<p class="feld"></p><p class="kicker zw">Zeitraum</p><p class="feld"></p></div></div>')
-    seiten += blaetter([leer] * 4, 2)
+    seiten += blaetter(ms, 3)
     return seiten
 
 
@@ -313,18 +294,18 @@ body {{ font-family: 'SV Text', Arial, sans-serif; color: {SCHWARZ}; -webkit-pri
 .je2 > .karte {{ height: 148.5mm; }}
 .je3 > .karte {{ height: 99mm; }}
 .a4 > .karte:last-child {{ border-bottom: 0; }}
-.karte {{ position: relative; display: flex; padding: 14mm 16mm 12mm 14mm; gap: 8mm; min-height: 0; }}
+.karte {{ position: relative; display: flex; padding: 12mm 16mm 10mm 14mm; gap: 8mm; min-height: 0; overflow: hidden; }}
 .leiste {{ flex: none; width: 5mm; border-radius: 2.5mm; }}
-.leiste.ms {{ width: 6mm; background: #fff; border: 1.2mm solid {SCHWARZ}; border-radius: 3mm; }}
+.leiste.ms {{ width: 6mm; background: #fff; border: 1.2mm solid {E_TINTE}; border-radius: 3mm; }}
 .inhalt {{ flex: 1; min-width: 0; display: flex; flex-direction: column; }}
-.kicker {{ margin: 0 0 3mm; font: 500 12pt/1.3 'SV Text', Arial, sans-serif; color: {GRAU}; }}
-.titel {{ margin: 0; font: 400 34pt/1.12 'SV Head', Arial, sans-serif; color: {SCHWARZ}; text-wrap: balance; }}
+.kicker {{ margin: 0 0 2.5mm; font: 500 12pt/1.3 'Poppins', sans-serif; color: {E_GRAU}; }}
+.titel {{ margin: 0; font: 600 32pt/1.15 'Lora', Georgia, serif; letter-spacing: -.01em; color: {E_TINTE}; text-wrap: balance; }}
 .zeit {{ margin: 3mm 0 0; font: 500 12pt/1.3 'SV Text', Arial, sans-serif; color: {GRAU}; }}
-.text {{ margin-top: 6mm; font: 400 11pt/1.45 'SV Text', Arial, sans-serif; color: {TEXT}; }}
+.text {{ margin-top: 4mm; font: 300 11pt/1.45 'Poppins', sans-serif; color: #3d3a37; }}
 .text p {{ margin: 0 0 1.6mm; }}
 .text ul {{ margin: 0 0 1.6mm; padding: 0; list-style: none; }}
 .text li {{ position: relative; padding-left: 4.2mm; }}
-.text li::before {{ content: "•"; position: absolute; left: 0; color: {SCHWARZ}; }}
+.text li::before {{ content: "•"; position: absolute; left: 0; color: {E_TINTE}; }}
 .monat .inhalt, .kopf .inhalt {{ justify-content: center; }}
 .monat {{ padding-left: 16mm; }}
 .leer .feld {{ margin: 0 0 7mm; height: 9mm; border-bottom: 0.3mm solid #cfcfcf; }}
@@ -354,4 +335,4 @@ if __name__ == "__main__":
     tag = f"{HEUTE:%Y-%m-%d}"
     drucken([arbeitsblatt()], "SV Akademie – Arbeitsblatt Projektplan", ORDNER / f"{tag} SV Akademie Strategieklausur – Arbeitsblatt Projektplan 2027 und 2028 (A3 quer, 2 Seiten).pdf")
     if "--karten" in sys.argv:
-        drucken(kartenbogen(), "SV Akademie – Karten Projektplan", ORDNER / f"{tag} SV Akademie Strategieworkshop – Karten zum Anpinnen (A4 hoch) – SV.pdf")
+        drucken(kartenbogen(), "SV Akademie – Karten Projektplan", ORDNER / f"{tag} SV Akademie Strategieklausur – Karten Grundraster zum Anpinnen (A4 hoch).pdf")
